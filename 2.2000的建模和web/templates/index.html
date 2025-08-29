@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Premyopia SE Calculator – Academic Style</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --accent:#004c97;          /* 深靛蓝 */
+  --border:#d0d7de;
+  --bg-light:#fafafa;
+}
+body{
+  font-family:"Noto Serif SC","Times New Roman",serif;
+  background:var(--bg-light);
+}
+h4{font-weight:600;color:#111;}
+.container-narrow{max-width:920px;}
+
+/* 卡片 */
+.card-sci{
+  border:1px solid var(--border);
+  border-radius:8px;
+}
+
+/* 滑块 */
+input[type=range]{-webkit-appearance:none;width:100%;height:6px;border-radius:3px;background:#c8ccd1;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;border:none;}
+.bubble{position:absolute;top:-32px;background:var(--accent);color:#fff;padding:2px 6px;border-radius:4px;font-size:.78rem;transform:translateX(-50%);white-space:nowrap;}
+
+/* 表格（SCI 三线风）*/
+.table-sci{width:100%;border-collapse:collapse;font-size:.95rem;}
+.table-sci thead tr{border-bottom:2px solid #000;}
+.table-sci tbody tr:last-child{border-top:2px solid #000;}
+.table-sci th,.table-sci td{padding:.45rem .6rem;}
+.table-sci th{white-space:nowrap;font-weight:600;}
+/* 细分隔线在 S 行后 */
+.table-sci tbody tr.line-after td{border-bottom:1px solid #000;}
+
+.table-responsive{overflow-x:auto;}
+/* 去掉数字箭头 */
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+input[type=number]{-moz-appearance:textfield;}
+</style>
+</head>
+<body>
+
+<div class="container container-narrow py-4">
+
+<!-- ===== 标题 ===== -->
+<h4 class="text-center mb-4">
+  Prediction of the Effectiveness of Clinical Interventions for Premyopia:<br>
+  <span style="color:var(--accent)">Spherical Equivalent Refraction (SE) After One Year</span>
+</h4>
+
+<!-- ===== 输入卡片 ===== -->
+<form id="mainForm" class="card card-sci p-4 mb-4">
+  <!-- Slider -->
+  <div class="mb-4 position-relative">
+    <label class="form-label fw-semibold">Age (years)</label>
+    <input type="range" id="ageRange" name="Age" min="6" max="12" step="0.1" value="6">
+    <span id="ageBubble" class="bubble">6</span>
+  </div>
+
+  <!-- 输入框 -->
+  <div class="row g-3">
+    <div class="col-sm-6 col-md-4">
+      <label class="form-label fw-semibold">Spherical Equivalent Refraction (D)</label>
+      <input type="number" class="form-control form-control-sm" name="SE" placeholder="0.75" step="0.01" required>
+    </div>
+    <div class="col-sm-6 col-md-4">
+      <label class="form-label fw-semibold">Axial Length (mm)</label>
+      <input type="number" class="form-control form-control-sm" name="AL" placeholder="23.24" step="0.01">
+    </div>
+    <div class="col-sm-6 col-md-4">
+      <label class="form-label fw-semibold">Pupil Diameter (mm)</label>
+      <input type="number" class="form-control form-control-sm" name="PD" placeholder="6.2" step="0.01">
+    </div>
+    <div class="col-sm-6 col-md-4">
+      <label class="form-label fw-semibold">Lens Thickness (mm)</label>
+      <input type="number" class="form-control form-control-sm" name="LT" placeholder="3.66" step="0.01">
+    </div>
+    <div class="col-sm-6 col-md-4">
+      <label class="form-label fw-semibold">Subfoveal Choroidal Thickness (μm)</label>
+      <input type="number" class="form-control form-control-sm" name="SFCT" placeholder="316" step="0.1">
+    </div>
+  </div>
+
+  <!-- 按钮 -->
+  <div class="mt-4 d-flex flex-wrap gap-2">
+    <button type="submit"   id="btnPredict" class="btn btn-sm btn-primary">Predict</button>
+    <button type="button"   id="btnReset"   class="btn btn-sm btn-outline-secondary">Reset</button>
+    <button type="button"   id="btnPlot"    class="btn btn-sm btn-secondary" disabled>95 % CI Plot</button>
+  </div>
+</form>
+
+<!-- ===== 结果卡片 ===== -->
+<div id="resultCard" class="card card-sci p-4 d-none">
+  <h5 class="mb-3">Predicted SE (D) after 1 year:</h5>
+  <div class="table-responsive">
+    <table class="table-sci">
+      <thead>
+        <tr>
+          <th>Intervention</th>
+          <th>Predicted&nbsp;Spherical&nbsp;Equivalent&nbsp;(D)</th>
+          <th>95&nbsp;%&nbsp;CI</th>
+        </tr>
+      </thead>
+      <tbody id="resultBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== 图弹窗 ===== -->
+<div class="modal fade" id="ciModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header py-2">
+        <h6 class="modal-title">95 % Confidence Interval for Response</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center">
+        <img id="ciImg" class="img-fluid" alt="CI plot">
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<!-- Bootstrap Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/* ===== 滑块气泡 ===== */
+const ageRange  = document.getElementById("ageRange");
+const ageBubble = document.getElementById("ageBubble");
+function setBubble(){
+  const val=parseFloat(ageRange.value),min=6,max=12;
+  const percent=(val-min)/(max-min);
+  ageBubble.textContent=val.toFixed(1);
+  ageBubble.style.left=`calc(${percent*100}% + (${8 - percent*16}px))`;
+}
+setBubble();ageRange.addEventListener("input",setBubble);
+
+/* ===== 预测 + 渲染 ===== */
+const form=document.getElementById("mainForm");
+const resultCard=document.getElementById("resultCard");
+const resultBody=document.getElementById("resultBody");
+const btnPlot=document.getElementById("btnPlot");
+let lastFormData=null;
+
+form.addEventListener("submit",e=>{
+  e.preventDefault();
+  const fd=new FormData(form);
+  fetch("/api/predict",{method:"POST",body:fd})
+    .then(r=>r.json())
+    .then(data=>{
+      resultBody.innerHTML="";
+      const order=[
+        "0.01 % Atropine (Group A)",
+        "LARI (Group S)",
+        "Combination Therapy (Group AS)"
+      ];
+      order.forEach((label,idx)=>{
+        const v=data[label]; if(!v) return;
+        const ci=v.lo!==null?`${v.lo} – ${v.hi}`:"—";
+        const rowClass=idx===1?"line-after":"";
+        resultBody.insertAdjacentHTML("beforeend",
+          `<tr class="${rowClass}"><td>${label}</td><td>${v.y}</td><td>${ci}</td></tr>`);
+      });
+      resultCard.classList.remove("d-none");
+      btnPlot.disabled=false;
+      lastFormData=fd;
+    });
+});
+
+/* ===== 绘图 ===== */
+btnPlot.addEventListener("click",()=>{
+  if(!lastFormData) return;
+  fetch("/api/plot",{method:"POST",body:lastFormData})
+    .then(r=>r.json())
+    .then(d=>{
+      document.getElementById("ciImg").src=d.img;
+      new bootstrap.Modal(document.getElementById("ciModal")).show();
+    });
+});
+
+/* ===== Reset ===== */
+document.getElementById("btnReset").addEventListener("click",()=>{
+  form.reset();ageRange.value=6;setBubble();
+  resultCard.classList.add("d-none");btnPlot.disabled=true;
+  lastFormData=null;
+});
+</script>
+</body>
+</html>
